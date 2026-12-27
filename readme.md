@@ -9,6 +9,44 @@ are not susceptible to this bug.
 The repository also includes a demo that uses Terminus to demonstrate
 RemoteCall access to and interaction with SpringBoard.
 
+## Device support
+
+Support is tied to an exact device and OS build, not an iOS version alone.
+Terminus has been tested on these device/build pairs:
+
+| Device | iOS version | Build |
+| --- | --- | --- |
+| iPad mini (A17 Pro, `iPad16,1`) | 27.2.1 | `24B156` |
+| iPhone 15 Pro Max (`iPhone16,2`) | 27.0.1 | `24A446` |
+| iPhone 11 (`iPhone12,1`) | 27.2.1 | `24B156` |
+| iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` |
+| iPhone SE (2nd generation, `iPhone12,8`) | 27.0.1 | `24A446` |
+| iPhone SE (2nd generation, `iPhone12,8`) | 27.2.1 | `24B156` |
+| iPhone 18 Pro (`iPhone19,2`) | 27.0.1 | `24A446` |
+| iPhone Duo (`iPhone19,4`) | 27.1 | `24A94425` |
+
+Bringing up a target means deriving its kernel addresses, scratch and copyout
+layout, ANE subtype and plane geometry, then adapting native HWX carriers and
+validating their reads, writes and cleanup on hardware. Derivation records are
+kept in [device_profiles](device_profiles/), with the supporting profile and
+model-building helpers in [tools](tools/).
+
+Those details can differ between devices on the same release and between
+builds for the same device. Model admission varies as well: some targets load
+precompiled carriers directly, while others require a compiler-created clone.
+Profiles and models are never assumed portable, and unknown combinations fail
+before ANE initialization.
+
+The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
+`arm64e.x1` kernel layout, H18 carrier planes, scratch window, standard kernel
+I/O proof and acknowledged bulk session were all verified on the exact build.
+
+The `iPhone16,2` / `24A446` profile is runtime-validated on iPhone 15 Pro Max.
+It keeps the older 39-bit `0xfffffff...` kernel VA layout and runs the Duo
+RemoteCall path with the x1 24A446 thread offsets shifted by -0x10. RemoteCall
+and the overlay window were verified on the exact build (`getpid` returns 37,
+`overlay=PASS`).
+
 ## ANE parser bug
 
 ANE models describe their inputs and outputs as numbered planes. As of iOS
@@ -92,43 +130,6 @@ The LZFSE disclosure is fixed in iOS 27.3. Terminus's supported 27.0 through
 27.2.1 builds remain in range; a fixed build fails closed after the trigger
 stops returning pages.
 
-## Device support
-
-Support is tied to an exact device and OS build, not an iOS version alone.
-Terminus has been tested on these device/build pairs:
-
-| Device | iOS version | Build |
-| --- | --- | --- |
-| iPad mini (A17 Pro, `iPad16,1`) | 27.2.1 | `24B156` |
-| iPhone 15 Pro Max (`iPhone16,2`) | 27.0.1 | `24A446` |
-| iPhone 11 (`iPhone12,1`) | 27.2.1 | `24B156` |
-| iPhone 11 Pro (`iPhone12,3`) | 27.2.1 | `24B156` |
-| iPhone SE (2nd generation, `iPhone12,8`) | 27.0.1 | `24A446` |
-| iPhone SE (2nd generation, `iPhone12,8`) | 27.2.1 | `24B156` |
-| iPhone 18 Pro (`iPhone19,2`) | 27.0.1 | `24A446` |
-| iPhone Duo (`iPhone19,4`) | 27.1 | `24A94425` |
-
-Bringing up a target means deriving its kernel addresses, scratch and copyout
-layout, ANE subtype and plane geometry, then adapting native HWX carriers and
-validating their reads, writes and cleanup on hardware. Derivation records are
-kept in [device_profiles](device_profiles/), with the supporting profile and
-model-building helpers in [tools](tools/).
-
-Those details can differ between devices on the same release and between
-builds for the same device. Model admission varies as well: some targets load
-precompiled carriers directly, while others require a compiler-created clone.
-Profiles and models are never assumed portable, and unknown combinations fail
-before ANE initialization.
-
-The `iPhone19,2` / `24A446` profile is runtime-validated on iPhone 18 Pro. Its
-`arm64e.x1` kernel layout, H18 carrier planes, scratch window, standard kernel
-I/O proof and acknowledged bulk session were all verified on the exact build.
-
-The `iPhone16,2` / `24A446` profile is runtime-validated on iPhone 15 Pro Max.
-It keeps the older 39-bit `0xfffffff...` kernel VA layout and runs the Duo
-RemoteCall path with the x1 24A446 thread offsets shifted by -0x10. RemoteCall
-and the overlay window were verified on the exact build (`getpid` returns 37,
-`overlay=PASS`).
 
 ## Credits
 
